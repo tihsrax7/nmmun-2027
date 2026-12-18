@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NMMUN Committee room</title>
+<meta name="claude:search" content="Executive board console for NMMUN 2027 that runs all nine committees: roll call and quorum, a general speakers' list with a speaking timer, motions in order of precedence, voting with majority and veto rules, chits between delegates, and draft resolutions with clauses and amendments, plus a session log. Bold uppercase Swiss style matching the NMMUN site. A Model UN chair dashboard demo with sample delegations.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300..900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#050505;--charcoal:#2a2a2a;--night:#161616;--fog:#dcdcdc;--smoke:#f4f4f4;--red:#cb1d25;--red2:#e5333b;--blue:#2d5fff;--navy:#073b87;--green:#1f8a4c;--gold:#e0a400;color-scheme:light;--f:"Public Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--smoke);color:var(--ink);font:15px/1.5 var(--f)}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.k{font:700 11px/1.3 var(--f);letter-spacing:.12em;text-transform:uppercase}
+.h{font:900 clamp(26px,3.2vw,40px)/.95 var(--f);text-transform:uppercase;letter-spacing:-.025em;margin:0}
+.btn{min-height:40px;padding:0 16px;border:2px solid var(--ink);background:#fff;font:800 11px var(--f);letter-spacing:.1em;text-transform:uppercase;border-radius:2px}
+.btn:hover{background:var(--ink);color:#fff}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}
+.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+.btn.sm{min-height:32px;padding:0 10px;font-size:10px}
+input,select,textarea{border:2px solid var(--ink);background:#fff;padding:8px 10px;min-height:40px;border-radius:0;font-size:15px;width:100%}
+textarea{min-height:80px;resize:vertical}
+.checker{height:16px;background:conic-gradient(#fff 90deg,#050505 90deg 180deg,#fff 180deg 270deg,#050505 270deg) 0 0/16px 16px}
+.demo{font-size:12px;color:#666}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--night);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;padding:12px clamp(12px,3vw,32px);flex-wrap:wrap}
+.bar a.home{color:#fff;display:flex;align-items:center;gap:10px;background:#000;border-radius:999px;padding:8px 16px;text-decoration:none}
+.bar a.home b{font:900 16px var(--f)}
+.bar .title{font:900 20px var(--f);text-transform:uppercase;letter-spacing:-.01em}
+.bar .sp{margin-left:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
+.live{display:flex;align-items:center;gap:8px}
+.live i{width:9px;height:9px;border-radius:50%;background:var(--red2);animation:pulse 1.6s infinite}
+@keyframes pulse{50%{opacity:.3}}
+#clock{font:800 18px var(--f);font-variant-numeric:tabular-nums}
+.coms{display:flex;gap:6px;overflow-x:auto;padding:0 clamp(12px,3vw,32px) 12px;scrollbar-width:thin}
+.coms button{flex:none;display:flex;align-items:center;gap:8px;background:#ffffff10;border:1.5px solid #ffffff30;color:#fff;padding:6px 12px 6px 6px;border-radius:999px;font:800 12px var(--f);letter-spacing:.06em}
+.coms img{width:26px;height:26px;background:#fff;border-radius:50%;padding:3px}
+.coms button[aria-pressed=true]{background:#fff;color:var(--ink);border-color:#fff}
+</style>
+<header>
+  <div class="bar">
+    <a class="home" href="index.html"><b>NMMUN</b><span class="k" style="opacity:.7">Back to site</span></a>
+    <span class="title">Committee room</span>
+    <div class="sp">
+      <span class="live"><i></i><span class="k" id="status">In session</span></span>
+      <span class="k" style="opacity:.6">Session time</span><span id="clock">00:00:00</span>
+      <button class="btn sm" id="sessBtn" style="background:transparent;color:#fff;border-color:#ffffff66">Suspend</button>
+    </div>
+  </div>
+  <nav class="coms" id="coms" aria-label="Committees"></nav>
+</header>
+<div class="checker"></div>
+
+<style>
+main{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:0;min-height:calc(100vh - 130px)}
+.col{border-right:2px solid var(--ink);padding:18px}
+.col:last-child{border-right:0}
+.chead{display:flex;justify-content:space-between;align-items:end;gap:8px;margin-bottom:12px}
+#rcList{list-style:none;margin:0;padding:0;display:grid;gap:4px;max-height:calc(100vh - 290px);overflow:auto}
+#rcList li{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;padding:6px 0;border-bottom:1px solid #0001}
+#rcList .nm{font:700 14px var(--f)}
+.seg{display:flex;border:1.5px solid var(--ink)}
+.seg button{border:0;background:#fff;font:800 10px var(--f);padding:4px 6px;letter-spacing:.04em}
+.seg button+button{border-left:1.5px solid var(--ink)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.seg button[aria-pressed=true].pv{background:var(--blue);border-color:var(--blue)}
+.seg button[aria-pressed=true].ab{background:#999}
+.quorum{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);margin-bottom:14px;background:#fff}
+.quorum div{padding:8px;text-align:center}.quorum div+div{border-left:2px solid var(--ink)}
+.quorum b{display:block;font:900 24px var(--f)}
+.tabs{display:flex;border-bottom:2px solid var(--ink);margin:-18px -18px 18px;background:#fff;overflow-x:auto}
+.tabs button{flex:none;border:0;border-right:2px solid var(--ink);background:none;padding:14px 18px;font:800 12px var(--f);letter-spacing:.1em;text-transform:uppercase}
+.tabs button[aria-selected=true]{background:var(--ink);color:#fff}
+.tabs button .n{display:inline-block;min-width:18px;margin-left:6px;background:var(--red);color:#fff;border-radius:9px;padding:0 5px;font-size:10px}
+.panel{display:none}.panel.on{display:block}
+#log{list-style:none;margin:0;padding:0;display:grid;gap:8px;max-height:calc(100vh - 260px);overflow:auto;font-size:13px}
+#log li{border-left:3px solid var(--fog);padding:2px 0 2px 10px}
+#log li time{display:block;font:700 10px var(--f);letter-spacing:.1em;color:#888}
+#log li.r{border-color:var(--red)}#log li.b{border-color:var(--blue)}#log li.g{border-color:var(--green)}
+@media(max-width:1100px){main{grid-template-columns:260px minmax(0,1fr)}.col.logc{grid-column:1/-1;border-top:2px solid var(--ink)}}
+@media(max-width:760px){main{grid-template-columns:1fr}.col{border-right:0;border-bottom:2px solid var(--ink)}#rcList{max-height:300px}}
+</style>
+<main>
+  <section class="col" aria-labelledby="rc-h">
+    <div class="chead"><h2 class="h" id="rc-h" style="font-size:22px">Roll call</h2><button class="btn sm" id="allP">All present</button></div>
+    <div class="quorum"><div><b id="qP">0</b><span class="k">Present</span></div><div><b id="qPV">0</b><span class="k">P &amp; V</span></div><div><b id="qMaj">0</b><span class="k">Majority</span></div></div>
+    <p class="demo" id="qNote"></p>
+    <ul id="rcList"></ul>
+  </section>
+
+  <section class="col" style="padding-top:18px">
+    <div class="tabs" role="tablist" id="tabs">
+      <button role="tab" data-p="gsl" aria-selected="true">Speakers</button>
+      <button role="tab" data-p="mot" aria-selected="false">Motions</button>
+      <button role="tab" data-p="vote" aria-selected="false">Voting</button>
+      <button role="tab" data-p="chit" aria-selected="false">Chits<span class="n" id="chitN">0</span></button>
+      <button role="tab" data-p="res" aria-selected="false">Resolutions</button>
+    </div>
+
+    <!-- SPEAKERS -->
+    <style>
+    .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;border:2px solid var(--ink);background:#fff;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
+    .stage .who{font:900 clamp(28px,4vw,46px)/1 var(--f);text-transform:uppercase;letter-spacing:-.02em}
+    .timer{font:900 clamp(44px,6vw,72px)/1 var(--f);font-variant-numeric:tabular-nums;text-align:right}
+    .timer.low{color:var(--red)}
+    .pbar{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .25s linear}
+    .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+    .queue{list-style:none;margin:14px 0 0;padding:0;counter-reset:q;display:grid;gap:4px}
+    .queue li{counter-increment:q;display:grid;grid-template-columns:34px 1fr auto;gap:8px;align-items:center;background:#fff;border:1.5px solid var(--ink);padding:6px 8px}
+    .queue li::before{content:counter(q,decimal-leading-zero);font:900 13px var(--f);color:var(--red)}
+    .queue b{font:700 14px var(--f)}
+    .grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+    .grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+    label.f{display:grid;gap:4px}
+    .card{border:2px solid var(--ink);background:#fff;padding:14px;margin-bottom:10px}
+    .tag{display:inline-block;font:800 10px var(--f);letter-spacing:.08em;text-transform:uppercase;padding:3px 7px;border:1.5px solid currentColor}
+    .tag.pass{color:var(--green)}.tag.fail{color:var(--red)}.tag.pend{color:var(--blue)}
+    @media(max-width:600px){.grid2,.grid3{grid-template-columns:1fr}}
+    </style>
+    <div class="panel on" id="p-gsl" role="tabpanel">
+      <div class="stage">
+        <div><span class="k" style="color:var(--red)" id="stLbl">General speakers' list</span><div class="who" id="cur">No speaker</div><span class="demo" id="curNote"></span></div>
+        <div class="timer" id="timer">1:30</div>
+        <div class="pbar" id="pbar" style="width:0"></div>
+      </div>
+      <div class="row" style="margin-bottom:14px">
+        <button class="btn blue" id="tStart">Start</button><button class="btn" id="tReset">Reset</button><button class="btn red" id="tNext">Next speaker</button>
+        <span class="k" style="margin-left:auto">Speaking time</span>
+        <select id="tLen" style="width:auto"><option value="60">1:00</option><option value="90" selected>1:30</option><option value="120">2:00</option><option value="45">0:45</option></select>
+      </div>
+      <div class="row"><span class="k">Yield</span><button class="btn sm" data-y="the chair">To the chair</button><button class="btn sm" data-y="questions">To questions</button><button class="btn sm" data-y="another delegate">To a delegate</button></div>
+      <div class="grid2" style="margin-top:16px"><select id="addSel" aria-label="Delegation to add"></select><button class="btn" id="addSp">Add to list</button></div>
+      <ol class="queue" id="queue"></ol>
+    </div>
+
+    <!-- MOTIONS -->
+    <div class="panel" id="p-mot" role="tabpanel">
+      <div class="card">
+        <div class="grid2">
+          <label class="f"><span class="k">Motion</span><select id="mType"></select></label>
+          <label class="f"><span class="k">Raised by</span><select id="mBy"></select></label>
+        </div>
+        <div class="grid3" style="margin-top:10px" id="mExtra">
+          <label class="f"><span class="k">Total time (min)</span><input id="mTot" type="number" value="10" min="1"></label>
+          <label class="f"><span class="k">Per speaker (s)</span><input id="mPer" type="number" value="60" min="15"></label>
+          <label class="f"><span class="k">Topic</span><input id="mTopic" placeholder="e.g. Cable security"></label>
+        </div>
+        <div class="row" style="margin-top:12px"><button class="btn blue" id="mAdd">Entertain motion</button><span class="demo">Motions on the floor are sorted from most to least disruptive.</span></div>
+      </div>
+      <div id="mList"></div>
+    </div>
+
+    <!-- VOTING -->
+    <style>
+    .tally{display:grid;grid-template-columns:repeat(3,1fr);border:2px solid var(--ink);background:#fff;margin:12px 0}
+    .tally div{padding:12px;text-align:center}.tally div+div{border-left:2px solid var(--ink)}
+    .tally b{display:block;font:900 36px/1 var(--f)}
+    .vbar{height:12px;display:flex;border:2px solid var(--ink);margin-bottom:12px}
+    .vbar i{display:block;height:100%}
+    .vgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:6px}
+.vgrid .seg{flex-wrap:nowrap}.seg button{white-space:nowrap}
+    .vgrid div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#fff;border:1.5px solid var(--ink);padding:5px 6px}
+    .vgrid .nm{font:700 13px var(--f)}
+    .verdict{font:900 28px var(--f);text-transform:uppercase;padding:12px 14px;border:2px solid var(--ink);margin-top:12px}
+    .verdict.pass{background:var(--green);color:#fff;border-color:var(--green)}.verdict.fail{background:var(--red);color:#fff;border-color:var(--red)}
+    </style>
+    <div class="panel" id="p-vote" role="tabpanel">
+      <div class="card">
+        <div class="grid2">
+          <label class="f"><span class="k">Vote on</span><select id="vOn"></select></label>
+          <label class="f"><span class="k">Type</span><select id="vType"><option value="sub">Substantive (roll call)</option><option value="proc">Procedural (no abstentions)</option></select></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn" id="vSim">Fill sample votes</button><button class="btn" id="vClear">Clear</button><button class="btn red" id="vClose">Close voting</button></div>
+      </div>
+      <div class="tally"><div><b id="vF" style="color:var(--green)">0</b><span class="k">For</span></div><div><b id="vA" style="color:var(--red)">0</b><span class="k">Against</span></div><div><b id="vX">0</b><span class="k">Abstain</span></div></div>
+      <div class="vbar"><i id="bF" style="background:var(--green)"></i><i id="bA" style="background:var(--red)"></i><i id="bX" style="background:#999"></i></div>
+      <p class="demo" id="vRule"></p>
+      <div class="vgrid" id="vGrid"></div>
+      <div id="verdict"></div>
+    </div>
+
+    <!-- CHITS -->
+    <div class="panel" id="p-chit" role="tabpanel">
+      <div class="card">
+        <div class="grid2">
+          <label class="f"><span class="k">From</span><select id="cFrom"></select></label>
+          <label class="f"><span class="k">To</span><select id="cTo"></select></label>
+        </div>
+        <label class="f" style="margin-top:10px"><span class="k">Message</span><textarea id="cMsg" placeholder="Write the chit"></textarea></label>
+        <div class="row" style="margin-top:10px"><button class="btn blue" id="cSend">Pass chit to EB</button><span class="demo">Every chit is screened by the EB before it reaches the delegate.</span></div>
+      </div>
+      <div class="row" style="margin:6px 0 10px"><span class="k">Show</span><div class="seg" id="cFilt"><button data-f="pending" aria-pressed="true">Pending</button><button data-f="delivered" aria-pressed="false">Delivered</button><button data-f="rejected" aria-pressed="false">Rejected</button></div></div>
+      <div id="cList"></div>
+    </div>
+
+    <!-- RESOLUTIONS -->
+    <div class="panel" id="p-res" role="tabpanel">
+      <div class="card">
+        <div class="grid2">
+          <label class="f"><span class="k">Draft title</span><input id="rTitle" placeholder="e.g. Securing undersea data cables"></label>
+          <label class="f"><span class="k">Sponsors (hold Ctrl to pick several)</span><select id="rSpon" multiple size="3" style="min-height:80px"></select></label>
+        </div>
+        <div class="row" style="margin-top:10px"><button class="btn blue" id="rAdd">Submit draft</button><span class="demo" id="rReq"></span></div>
+      </div>
+      <div id="rList"></div>
+    </div>
+  </section>
+
+  <aside class="col logc" aria-labelledby="log-h">
+    <div class="chead"><h2 class="h" id="log-h" style="font-size:22px">Session log</h2><button class="btn sm" id="reset">Reset demo</button></div>
+    <ul id="log"></ul>
+    <p class="demo" style="margin-top:14px">Demo with sample delegations. Everything is saved only in this browser.</p>
+  </aside>
+</main>
+
+<script>
+{
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const UNC=['United States','China','Russian Federation','France','United Kingdom','India','Brazil','Japan','Germany','South Africa','Egypt','Saudi Arabia','Australia','Mexico','Nigeria','Indonesia','Canada','Pakistan','Turkey','Kenya'];
+const COMS=[
+ {k:'UNSC',img:'unsc',sub:true,dels:['United States','China','Russian Federation','France','United Kingdom','India','Brazil','Japan','Egypt','Nigeria','Mexico','Indonesia','Pakistan','Kenya','Germany']},
+ {k:'UNHRC',img:'unhrc',dels:UNC},{k:'ECOSOC',img:'ecosoc',dels:UNC},{k:'WHO',img:'who',dels:UNC},
+ {k:'FIFA',img:'fifa',dels:['Argentina (AFA)','Brazil (CBF)','England (FA)','France (FFF)','Germany (DFB)','India (AIFF)','Japan (JFA)','Morocco (FRMF)','Qatar (QFA)','Saudi Arabia (SAFF)','Spain (RFEF)','United States (USSF)']},
+ {k:'Lok Sabha',img:'loksabha',dels:['MP, Mumbai South','MP, New Delhi','MP, Chennai Central','MP, Kolkata Uttar','MP, Lucknow','MP, Bengaluru Central','MP, Hyderabad','MP, Pune','MP, Jaipur','MP, Patna Sahib','MP, Thiruvananthapuram','MP, Dhule']},
+ {k:'AIPPM',img:'aippm',dels:['Leader, Maharashtra','Leader, Tamil Nadu','Leader, West Bengal','Leader, Uttar Pradesh','Leader, Kerala','Leader, Punjab','Leader, Delhi','Leader, Karnataka','Leader, Bihar','Leader, Gujarat']},
+ {k:'CCC',img:'ccc',dels:['Prime Minister','Defence Minister','Foreign Minister','Home Minister','Finance Minister','Chief of Army Staff','Intelligence Chief','Cyber Security Head']},
+ {k:'IP',img:'ip',dels:['Reuters','Associated Press','AFP','PTI','BBC','Al Jazeera','The Hindu','Bloomberg']}];
+const P5=['United States','China','Russian Federation','France','United Kingdom'];
+const MOTIONS=[ // ordered from most to least disruptive
+ ['adj','Adjournment of the meeting',0],['susp','Suspension of the meeting',0],['table','Table the topic',0],['close','Closure of debate',0],['unmod','Unmoderated caucus',1],['mod','Moderated caucus',2],['intro','Introduce draft resolution',0],['ror','Right of reply',0]];
+const sample=['Requesting a bloc meeting on clause 3 during the unmod.','Will you co-sponsor our draft?','Please yield your time to us.','Can we merge our operative clauses?','Your point on funding was strong, want to work together?'];
+
+/* ---------- state ---------- */
+const KEY='nmmun-room-v1';
+let S;
+function fresh(){const o={com:0,t0:Date.now(),susp:false,rooms:{}};COMS.forEach((c,i)=>o.rooms[i]=room(c));return o}
+function room(c){return {roll:Object.fromEntries(c.dels.map(d=>[d,'a'])),queue:[],cur:null,len:90,left:90,run:false,motions:[],votes:{},vOn:'',vType:'sub',chits:[],res:[],log:[]}}
+try{S=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!S||!S.rooms)S=fresh();
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const C=()=>COMS[S.com],R=()=>S.rooms[S.com];
+const now=()=>new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+function log(t,cls=''){R().log.unshift({t,cls,at:now()});R().log=R().log.slice(0,80);renderLog();save()}
+
+/* ---------- header ---------- */
+$('#coms').innerHTML=COMS.map((c,i)=>`<button data-i="${i}" aria-pressed="false"><img src="img/${c.img}.webp" alt="">${c.k}</button>`).join('');
+$('#coms').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;S.com=+b.dataset.i;save();renderAll()});
+const fromHash=COMS.findIndex(c=>'#'+c.img===location.hash);if(fromHash>=0)S.com=fromHash;
+setInterval(()=>{const s=Math.floor((Date.now()-S.t0)/1000);$('#clock').textContent=[s/3600,s/60%60,s%60].map(x=>String(Math.floor(x)).padStart(2,'0')).join(':')},1000);
+$('#sessBtn').onclick=()=>{S.susp=!S.susp;$('#status').textContent=S.susp?'Suspended':'In session';$('#sessBtn').textContent=S.susp?'Resume':'Suspend';log(S.susp?'Session suspended':'Session resumed','r')};
+
+/* ---------- roll call ---------- */
+const present=()=>Object.entries(R().roll).filter(([,v])=>v!=='a').map(([k])=>k);
+const pv=()=>Object.entries(R().roll).filter(([,v])=>v==='pv').map(([k])=>k);
+function renderRoll(){
+  const r=R();$('#rcList').innerHTML=C().dels.map(d=>`<li><span class="nm">${esc(d)}</span><div class="seg" data-d="${esc(d)}"><button data-v="p" aria-pressed="${r.roll[d]==='p'}">P</button><button class="pv" data-v="pv" aria-pressed="${r.roll[d]==='pv'}">P&amp;V</button><button class="ab" data-v="a" aria-pressed="${r.roll[d]==='a'}">Abs</button></div></li>`).join('');
+  const n=present().length;$('#qP').textContent=n;$('#qPV').textContent=pv().length;$('#qMaj').textContent=Math.floor(n/2)+1;
+  const q=Math.ceil(C().dels.length/3);$('#qNote').textContent=n>=q?`Quorum met (${q} needed to open debate).`:`Quorum not met: ${q} delegations needed.`;
+  fillSelects();
+}
+$('#rcList').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const d=b.parentElement.dataset.d;R().roll[d]=b.dataset.v;save();renderRoll();renderVote()});
+$('#allP').onclick=()=>{C().dels.forEach(d=>R().roll[d]='p');log('Roll call: all delegations present','b');renderRoll();renderVote()};
+function opts(list,sel){return list.map(d=>`<option${d===sel?' selected':''}>${esc(d)}</option>`).join('')}
+function fillSelects(){const p=present();const list=p.length?p:C().dels;
+  $('#addSel').innerHTML=opts(list);$('#mBy').innerHTML=opts(list);$('#cFrom').innerHTML=opts(list);$('#cTo').innerHTML=opts(['Executive Board',...list]);$('#rSpon').innerHTML=opts(list)}
+
+/* ---------- speakers ---------- */
+let tick=null;
+const fmt=s=>`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;
+function renderGSL(){const r=R();
+  $('#cur').textContent=r.cur||'No speaker';$('#curNote').textContent=r.cur?'':'Add delegations below, then press Next speaker.';
+  $('#timer').textContent=fmt(r.left);$('#timer').classList.toggle('low',r.left<=10);$('#pbar').style.width=(100*(1-r.left/r.len))+'%';
+  $('#tStart').textContent=r.run?'Pause':'Start';$('#tLen').value=String(r.len);
+  $('#queue').innerHTML=r.queue.map((d,i)=>`<li><b>${esc(d)}</b><span class="row"><button class="btn sm" data-up="${i}" aria-label="Move ${esc(d)} up">Up</button><button class="btn sm" data-rm="${i}" aria-label="Remove ${esc(d)}">Remove</button></span></li>`).join('')||'<li style="grid-template-columns:1fr"><span class="demo">The speakers\u2019 list is empty.</span></li>';
+}
+function run(on){const r=R();r.run=on;clearInterval(tick);if(on)tick=setInterval(()=>{const r=R();if(!r.run)return;r.left=Math.max(0,r.left-1);if(r.left===0){r.run=false;clearInterval(tick);log(`${r.cur}: time elapsed`,'r')}renderGSL();save()},1000);renderGSL();save()}
+$('#tStart').onclick=()=>{if(!R().cur)return;run(!R().run)};
+$('#tReset').onclick=()=>{R().left=R().len;run(false)};
+$('#tLen').onchange=e=>{R().len=+e.target.value;R().left=R().len;run(false)};
+$('#tNext').onclick=()=>{const r=R();if(!r.queue.length){r.cur=null;run(false);return}r.cur=r.queue.shift();r.left=r.len;log(`${r.cur} has the floor`);run(false)};
+$('#addSp').onclick=()=>{const d=$('#addSel').value;if(!d)return;R().queue.push(d);log(`${d} added to the speakers\u2019 list`);renderGSL()};
+$('#queue').addEventListener('click',e=>{const r=R(),u=e.target.dataset.up,m=e.target.dataset.rm;
+  if(u!==undefined&&+u>0){[r.queue[u-1],r.queue[u]]=[r.queue[u],r.queue[u-1]]}
+  if(m!==undefined)r.queue.splice(+m,1);save();renderGSL()});
+$$('[data-y]').forEach(b=>b.onclick=()=>{const r=R();if(!r.cur)return;log(`${r.cur} yields ${fmt(r.left)} to ${b.dataset.y}`,'b');if(b.dataset.y==='the chair'){r.left=0;run(false)}});
+
+/* ---------- motions ---------- */
+$('#mType').innerHTML=MOTIONS.map(m=>`<option value="${m[0]}">${m[1]}</option>`).join('');
+function extra(){const t=MOTIONS.find(m=>m[0]===$('#mType').value)[2];$('#mExtra').style.display=t?'grid':'none';$('#mPer').parentElement.style.display=t===2?'grid':'none';$('#mTopic').parentElement.style.display=t===2?'grid':'none'}
+$('#mType').onchange=extra;extra();
+$('#mAdd').onclick=()=>{const id=$('#mType').value,m=MOTIONS.find(x=>x[0]===id);
+  const o={id,by:$('#mBy').value,tot:+$('#mTot').value,per:+$('#mPer').value,topic:$('#mTopic').value.trim(),st:'pend'};
+  R().motions.push(o);R().motions.sort((a,b)=>MOTIONS.findIndex(x=>x[0]===a.id)-MOTIONS.findIndex(x=>x[0]===b.id));
+  log(`Motion raised: ${mDesc(o)} by ${o.by}`);renderMot()};
+const mDesc=o=>{const m=MOTIONS.find(x=>x[0]===o.id);return m[1]+(m[2]?` (${o.tot} min${m[2]===2?`, ${o.per}s each${o.topic?`, on \u201c${o.topic}\u201d`:''}`:''})`:'')};
+function renderMot(){$('#mList').innerHTML=R().motions.map((o,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div><span class="tag ${o.st==='pass'?'pass':o.st==='fail'?'fail':'pend'}">${o.st==='pend'?'On the floor':o.st==='pass'?'Passed':'Failed'}</span> <b style="font-size:16px;margin-left:6px">${esc(mDesc(o))}</b><div class="demo">Raised by ${esc(o.by)}</div></div>${o.st==='pend'?`<div class="row"><button class="btn sm" data-mp="${i}">Passes</button><button class="btn sm red" data-mf="${i}">Fails</button><button class="btn sm" data-mv="${i}">Put to vote</button></div>`:''}</div></div>`).join('')||'<p class="demo">No motions on the floor.</p>'}
+$('#mList').addEventListener('click',e=>{const r=R(),t=e.target.dataset;const i=+(t.mp??t.mf??t.mv);if(isNaN(i))return;const o=r.motions[i];
+  if(t.mv!==undefined){r.vOn='m'+i;r.vType='proc';r.votes={};save();openTab('vote');renderVote();return}
+  o.st=t.mp!==undefined?'pass':'fail';log(`Motion ${o.st==='pass'?'passed':'failed'}: ${mDesc(o)}`,o.st==='pass'?'g':'r');
+  if(o.st==='pass'&&o.id==='mod'){r.len=o.per;r.left=o.per;$('#stLbl').textContent='Moderated caucus'}
+  save();renderMot();renderGSL()});
+
+/* ---------- voting ---------- */
+function vOptions(){const r=R();const o=[...r.motions.map((m,i)=>[`m${i}`,'Motion: '+mDesc(m)]),...r.res.map((x,i)=>[`r${i}`,'Draft: '+x.title])];
+  $('#vOn').innerHTML=o.length?o.map(([v,t])=>`<option value="${v}"${v===r.vOn?' selected':''}>${esc(t)}</option>`).join(''):'<option value="">Nothing to vote on yet</option>';
+  if(!r.vOn&&o.length)r.vOn=o[0][0]}
+function renderVote(){const r=R();vOptions();$('#vType').value=r.vType;
+  const voters=present();const proc=r.vType==='proc';
+  $('#vGrid').innerHTML=voters.map(d=>{const v=r.votes[d]||'';const canAb=!proc&&r.roll[d]!=='pv';return `<div><span class="nm">${esc(d)}${C().sub&&P5.includes(d)?' <span class="tag" style="color:var(--navy);padding:1px 4px">P5</span>':''}</span><div class="seg" data-d="${esc(d)}"><button data-v="f" aria-pressed="${v==='f'}">Yes</button><button data-v="x" aria-pressed="${v==='x'}" class="pv">No</button>${canAb?`<button class="ab" data-v="ab" aria-pressed="${v==='ab'}">Abs</button>`:''}</div></div>`}).join('')||'<p class="demo">Mark delegations present in the roll call to vote.</p>';
+  const c={f:0,x:0,ab:0};voters.forEach(d=>{if(r.votes[d])c[r.votes[d]]++});
+  $('#vF').textContent=c.f;$('#vA').textContent=c.x;$('#vX').textContent=c.ab;const tot=Math.max(1,voters.length);
+  $('#bF').style.width=c.f/tot*100+'%';$('#bA').style.width=c.x/tot*100+'%';$('#bX').style.width=c.ab/tot*100+'%';
+  $('#vRule').textContent=C().sub&&!proc?'Security Council substantive vote: 9 affirmative votes and no negative vote from a permanent member.':proc?'Procedural vote: simple majority of members present; no abstentions.':'Substantive vote: simple majority of members present and voting; abstentions are not counted.';
+}
+$('#vOn').onchange=e=>{R().vOn=e.target.value;R().votes={};save();renderVote()};
+$('#vType').onchange=e=>{R().vType=e.target.value;save();renderVote()};
+$('#vGrid').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;R().votes[b.parentElement.dataset.d]=b.dataset.v;save();renderVote()});
+$('#vSim').onclick=()=>{const r=R();present().forEach(d=>{const x=Math.random();r.votes[d]=x<.6?'f':x<.85?'x':(r.vType==='proc'||r.roll[d]==='pv'?'f':'ab')});save();renderVote()};
+$('#vClear').onclick=()=>{R().votes={};$('#verdict').innerHTML='';save();renderVote()};
+$('#vClose').onclick=()=>{const r=R(),voters=present();if(!voters.length||!r.vOn)return;
+  const c={f:0,x:0,ab:0};voters.forEach(d=>{if(r.votes[d])c[r.votes[d]]++});
+  let pass,why;
+  if(C().sub&&r.vType==='sub'){const veto=P5.filter(d=>r.votes[d]==='x');pass=c.f>=9&&!veto.length;why=veto.length?`Vetoed by ${veto.join(', ')}`:`${c.f} affirmative of 9 needed`}
+  else if(r.vType==='proc'){pass=c.f>voters.length/2;why=`${c.f} of ${voters.length} present`}
+  else{const n=c.f+c.x;pass=c.f>n/2;why=`${c.f} for, ${c.x} against, ${c.ab} abstaining`}
+  const lbl=$('#vOn').selectedOptions[0]?.textContent||'';
+  $('#verdict').innerHTML=`<div class="verdict ${pass?'pass':'fail'}">${pass?'Passes':'Fails'}<div class="k" style="margin-top:4px">${esc(lbl)}: ${esc(why)}</div></div>`;
+  if(r.vOn[0]==='m'){const m=r.motions[+r.vOn.slice(1)];if(m)m.st=pass?'pass':'fail';renderMot()}
+  if(r.vOn[0]==='r'){const d=r.res[+r.vOn.slice(1)];if(d)d.st=pass?'Adopted':'Failed';renderRes()}
+  log(`Vote closed, ${pass?'passes':'fails'}: ${lbl} (${why})`,pass?'g':'r')};
+
+/* ---------- chits ---------- */
+let cf='pending';
+function renderChits(){const r=R();const list=r.chits.map((c,i)=>({...c,i})).filter(c=>c.st===cf).reverse();
+  $('#chitN').textContent=r.chits.filter(c=>c.st==='pending').length;
+  $('#cList').innerHTML=list.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><span class="k">${esc(c.from)} \u2192 ${esc(c.to)}</span><span class="demo">${c.at}</span></div><p style="margin:8px 0">${esc(c.msg)}</p>${c.st==='pending'?`<div class="row"><button class="btn sm blue" data-ok="${c.i}">Approve and deliver</button><button class="btn sm red" data-no="${c.i}">Reject</button></div>`:`<span class="tag ${c.st==='delivered'?'pass':'fail'}">${c.st}</span>`}</div>`).join('')||`<p class="demo">No ${cf} chits.</p>`;
+  $$('#cFilt button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.f===cf))}
+$('#cSend').onclick=()=>{const msg=$('#cMsg').value.trim()||sample[Math.floor(Math.random()*sample.length)];const from=$('#cFrom').value,to=$('#cTo').value;if(from===to)return;
+  R().chits.push({from,to,msg,st:'pending',at:now()});$('#cMsg').value='';log(`Chit from ${from} to ${to} awaiting review`,'b');renderChits()};
+$('#cFilt').addEventListener('click',e=>{const b=e.target.closest('button');if(b){cf=b.dataset.f;renderChits()}});
+$('#cList').addEventListener('click',e=>{const t=e.target.dataset,r=R();const i=+(t.ok??t.no);if(isNaN(i))return;r.chits[i].st=t.ok!==undefined?'delivered':'rejected';log(`Chit ${r.chits[i].st}: ${r.chits[i].from} \u2192 ${r.chits[i].to}`,t.ok!==undefined?'g':'r');renderChits()});
+
+/* ---------- resolutions ---------- */
+const STAGES=['Draft','Approved by EB','Introduced','Adopted','Failed'];
+function renderRes(){const r=R();const need=Math.max(2,Math.ceil(present().length*.2));$('#rReq').textContent=`Needs at least ${need} sponsors and signatories together.`;
+  $('#rList').innerHTML=r.res.map((d,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div><span class="tag ${d.st==='Adopted'?'pass':d.st==='Failed'?'fail':'pend'}">${d.st}</span><h3 style="font:900 20px var(--f);text-transform:uppercase;margin:6px 0 2px">DR ${i+1}: ${esc(d.title)}</h3><span class="demo">Sponsors: ${esc(d.spon.join(', '))}</span></div>
+    <div class="row">${d.st==='Draft'?`<button class="btn sm blue" data-ap="${i}">Approve</button>`:''}${d.st==='Approved by EB'?`<button class="btn sm" data-in="${i}">Introduce</button>`:''}${d.st==='Introduced'?`<button class="btn sm red" data-vo="${i}">Move to vote</button>`:''}</div></div>
+    <ol style="margin:12px 0 8px;padding-left:20px">${d.cl.map((c,j)=>`<li style="margin-bottom:6px"><em style="font-weight:700;font-style:normal;text-decoration:underline">${esc(c.v)}</em> ${esc(c.t)}${c.am?`<div class="demo" style="color:var(--blue)">Amendment ${esc(c.am)}</div>`:''} ${d.st!=='Adopted'&&d.st!=='Failed'?`<button class="btn sm" data-am="${i}:${j}" style="min-height:24px;margin-left:4px">Amend</button>`:''}</li>`).join('')}</ol>
+    ${d.st!=='Adopted'&&d.st!=='Failed'?`<div class="grid3"><select data-cv="${i}"><option>Urges</option><option>Calls upon</option><option>Requests</option><option>Encourages</option><option>Decides</option><option>Recommends</option></select><input data-ct="${i}" placeholder="clause text"><button class="btn sm" data-ca="${i}">Add operative clause</button></div>`:''}</div>`).join('')||'<p class="demo">No drafts submitted yet.</p>'}
+$('#rAdd').onclick=()=>{const t=$('#rTitle').value.trim()||'Untitled draft';const sp=[...$('#rSpon').selectedOptions].map(o=>o.value);if(!sp.length&&present().length)sp.push(present()[0]);
+  R().res.push({title:t,spon:sp,st:'Draft',cl:[{v:'Urges',t:'all member states to cooperate on the matter at hand;'}]});$('#rTitle').value='';log(`Draft resolution submitted: ${t}`,'b');renderRes();vOptions()};
+$('#rList').addEventListener('click',e=>{const t=e.target.dataset,r=R();
+  if(t.ap!==undefined){r.res[t.ap].st='Approved by EB';log(`DR ${+t.ap+1} approved by the EB`,'g')}
+  if(t.in!==undefined){r.res[t.in].st='Introduced';log(`DR ${+t.in+1} introduced to the committee`,'b')}
+  if(t.vo!==undefined){r.vOn='r'+t.vo;r.vType='sub';r.votes={};save();openTab('vote');renderVote();return}
+  if(t.ca!==undefined){const i=t.ca,txt=$(`[data-ct="${i}"]`).value.trim();if(!txt)return;r.res[i].cl.push({v:$(`[data-cv="${i}"]`).value,t:txt});log(`Clause added to DR ${+i+1}`)}
+  if(t.am!==undefined){const [i,j]=t.am.split(':').map(Number);const c=r.res[i].cl[j];c.am=c.am?null:'(friendly): wording agreed by sponsors';log(`Amendment ${c.am?'added to':'removed from'} DR ${i+1}, clause ${j+1}`,'b')}
+  save();renderRes()});
+
+/* ---------- tabs, log, reset ---------- */
+function openTab(p){$$('#tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.p===p));$$('.panel').forEach(x=>x.classList.toggle('on',x.id==='p-'+p))}
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(b)openTab(b.dataset.p)});
+function renderLog(){$('#log').innerHTML=R().log.map(l=>`<li class="${l.cls}"><time>${l.at}</time>${esc(l.t)}</li>`).join('')||'<li>Nothing logged yet.</li>'}
+$('#reset').onclick=()=>{clearInterval(tick);S=fresh();save();renderAll()};
+function renderAll(){$$('#coms button').forEach((b,i)=>b.setAttribute('aria-pressed',i===S.com));R().run=false;clearInterval(tick);
+  $('#stLbl').textContent='General speakers\u2019 list';renderRoll();renderGSL();renderMot();renderVote();renderChits();renderRes();renderLog();$('#verdict').innerHTML=''}
+renderAll();
+}
+</script>
+</body>
+</html>

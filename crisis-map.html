@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NMMUN Live crisis map</title>
+<meta name="claude:search" content="Live crisis simulation for NMMUN 2027 delegates: a world map where alliances, sanctions, aid, naval moves and resolutions change country stability, global tension and repair progress in a fictional undersea cable crisis, with a breaking news ticker, crisis updates every turn and an executive board inject panel. Particle effects show alliances, sanctions and the hotspot. A Model UN crisis committee game demo.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300..900&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#050505;--charcoal:#2a2a2a;--night:#161616;--fog:#dcdcdc;--smoke:#f4f4f4;--red:#cb1d25;--red2:#e5333b;--blue:#2d5fff;--navy:#073b87;--green:#1f8a4c;--gold:#ffc83d;color-scheme:light;--f:"Public Sans",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--smoke);color:var(--ink);font:15px/1.5 var(--f)}
+a{color:inherit}button,select{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.k{font:700 11px/1.3 var(--f);letter-spacing:.12em;text-transform:uppercase}
+.h{font:900 22px/.95 var(--f);text-transform:uppercase;letter-spacing:-.02em;margin:0}
+.btn{min-height:40px;padding:0 14px;border:2px solid var(--ink);background:#fff;font:800 11px var(--f);letter-spacing:.08em;text-transform:uppercase;border-radius:2px;text-align:left}
+.btn:hover:not(:disabled){background:var(--ink);color:#fff}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.btn.red{background:var(--red);border-color:var(--red);color:#fff}.btn.blue{background:var(--blue);border-color:var(--blue);color:#fff}
+select{border:2px solid var(--ink);background:#fff;padding:6px 10px;min-height:40px;border-radius:0;font-size:15px}
+.checker{height:16px;background:conic-gradient(#fff 90deg,#050505 90deg 180deg,#fff 180deg 270deg,#050505 270deg) 0 0/16px 16px}
+.demo{font-size:12px;color:#666}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{background:var(--night);color:#fff}
+.bar{display:flex;align-items:center;gap:16px;padding:12px clamp(12px,3vw,32px);flex-wrap:wrap}
+.home{display:flex;align-items:center;gap:10px;background:#000;border-radius:999px;padding:8px 16px;text-decoration:none;color:#fff}
+.home b{font:900 16px var(--f)}
+.bar .title{font:900 20px var(--f);text-transform:uppercase}
+.bar .sp{margin-left:auto;display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+#turnClock{font:800 18px var(--f);font-variant-numeric:tabular-nums}
+.ticker{display:flex;background:var(--red);color:#fff;overflow:hidden;align-items:stretch}
+.ticker b{flex:none;background:#000;padding:8px 14px;font:900 12px var(--f);letter-spacing:.12em;display:flex;align-items:center}
+.ticker .run{overflow:hidden;flex:1;display:flex;align-items:center}
+.ticker .run div{white-space:nowrap;animation:tk 50s linear infinite;padding-left:100%;font:700 14px var(--f)}
+.ticker .run div span{margin-right:48px}
+@keyframes tk{to{transform:translateX(-100%)}}
+</style>
+<header>
+  <div class="bar">
+    <a class="home" href="index.html"><b>NMMUN</b><span class="k" style="opacity:.7">Back to site</span></a>
+    <span class="title">Live crisis map</span>
+    <div class="sp">
+      <span class="k" style="opacity:.6">Day <span id="day">1</span>, turn <span id="turn">1</span></span>
+      <span class="k" style="opacity:.6">Next crisis update</span><span id="turnClock">0:25</span>
+      <button class="btn" id="pause" style="background:transparent;color:#fff;border-color:#ffffff66;min-height:34px">Pause</button>
+      <button class="btn" id="adv" style="background:transparent;color:#fff;border-color:#ffffff66;min-height:34px">Advance now</button>
+    </div>
+  </div>
+  <div class="ticker" aria-live="off"><b>BREAKING</b><div class="run"><div id="tick"></div></div></div>
+</header>
+<div class="checker"></div>
+
+<style>
+main{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:0}
+.mapcol{border-right:2px solid var(--ink);padding:18px}
+.brief{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:start;margin-bottom:14px}
+.brief h1{font:900 clamp(26px,3.4vw,42px)/.95 var(--f);text-transform:uppercase;letter-spacing:-.025em;margin:4px 0 6px}
+.brief p{margin:0;max-width:72ch}
+.mapbox{position:relative;background:var(--night);aspect-ratio:1000/365;border:2px solid var(--ink);overflow:hidden}
+#map{position:absolute;inset:0;width:100%;height:100%}
+#map{overflow:hidden}#map path{fill:#2b2f35;stroke:#3d434b;stroke-width:.5;vector-effect:non-scaling-stroke}
+#map path.act{cursor:pointer;stroke:#c9d2dc;stroke-width:.8}
+#map path.act:hover{filter:brightness(1.25)}
+#map path.sel{stroke:#fff;stroke-width:2}
+#fx{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.legend{position:absolute;left:10px;bottom:8px;display:flex;gap:12px;flex-wrap:wrap;font:700 10px var(--f);letter-spacing:.08em;text-transform:uppercase;color:#ddd}
+.legend i{display:inline-block;width:14px;height:3px;margin-right:5px;vertical-align:middle}
+.meters{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border:2px solid var(--ink);border-top:0;background:#fff}
+.meters>div{padding:10px 12px}.meters>div+div{border-left:2px solid var(--ink)}
+.meters b{display:block;font:900 26px/1 var(--f);margin:4px 0 6px;font-variant-numeric:tabular-nums}
+.meters .bar2{height:6px;background:var(--fog)}.meters .bar2 i{display:block;height:100%;transition:width .5s}
+#feed{list-style:none;margin:14px 0 0;padding:0;display:grid;gap:8px}
+#feed li{background:#fff;border:2px solid var(--ink);padding:10px 12px;display:grid;grid-template-columns:auto 1fr;gap:12px}
+#feed li .t{font:900 11px var(--f);letter-spacing:.08em;color:#888;white-space:nowrap}
+#feed li.cr{border-color:var(--red)}#feed li.cr .t{color:var(--red)}
+#feed li.you{border-color:var(--blue)}#feed li.you .t{color:var(--blue)}
+#feed li b{display:block}
+.side{padding:18px;display:grid;gap:16px;align-content:start}
+.box{border:2px solid var(--ink);background:#fff;padding:14px}
+.cc h2{font:900 26px/1 var(--f);text-transform:uppercase;margin:6px 0 10px}
+.stat{display:grid;grid-template-columns:110px 1fr 36px;gap:8px;align-items:center;margin-bottom:6px;font-size:13px}
+.stat .bar2{height:8px;background:var(--fog)}.stat .bar2 i{display:block;height:100%}
+.stat span:last-child{font-weight:800;text-align:right}
+.acts{display:grid;gap:6px}
+.acts small{display:block;font:500 11px var(--f);letter-spacing:0;text-transform:none;opacity:.75;margin-top:2px}
+.acts .btn{padding:8px 12px;min-height:44px}
+.res{display:grid;gap:6px}
+.end{position:fixed;inset:0;background:#000c;display:none;place-items:center;z-index:50;padding:20px}
+.end.on{display:grid}
+.end .box{max-width:520px}
+@media(max-width:700px){.brief{grid-template-columns:1fr}#feed{max-height:420px;overflow:auto}}
+@media(max-width:1000px){main{grid-template-columns:1fr}.mapcol{border-right:0;border-bottom:2px solid var(--ink)}.meters{grid-template-columns:1fr 1fr}.meters>div:nth-child(3){border-left:0}.meters>div:nth-child(n+3){border-top:2px solid var(--ink)}}
+</style>
+<main>
+  <section class="mapcol">
+    <div class="brief">
+      <div><span class="k" style="color:var(--red)">Crisis committee, fictional scenario</span><h1>Severed: the Arabian Sea cable crisis</h1><p id="brief">Three undersea internet cables in the Arabian Sea have been cut. Banking, hospitals and shipping across South Asia, the Gulf and East Africa are slowing down. No one has claimed responsibility. Every move you make changes the world below.</p></div>
+      <label class="k" style="display:grid;gap:6px">You are the delegate of<select id="you"></select></label>
+    </div>
+    <div class="mapbox">
+      <svg id="map" viewBox="0 40 1000 365" role="img" aria-label="World map. Highlighted countries are the actors in this crisis; select one to act on it."></svg>
+      <canvas id="fx"></canvas>
+      <div class="legend"><span><i style="background:#4f7dff"></i>Alliance</span><span><i style="background:#e5333b"></i>Sanctions</span><span><i style="background:#ffc83d"></i>Aid</span><span><i style="background:#ff6a3d;height:8px;width:8px;border-radius:50%"></i>Crisis zone</span></div>
+    </div>
+    <div class="meters">
+      <div><span class="k">Global tension</span><b id="mT">0</b><div class="bar2"><i id="bT" style="background:var(--red)"></i></div></div>
+      <div><span class="k">Cable repair</span><b id="mR">0</b><div class="bar2"><i id="bR" style="background:var(--blue)"></i></div></div>
+      <div><span class="k">World trade</span><b id="mW">0</b><div class="bar2"><i id="bW" style="background:var(--green)"></i></div></div>
+      <div><span class="k">Humanitarian</span><b id="mH">0</b><div class="bar2"><i id="bH" style="background:var(--gold)"></i></div></div>
+    </div>
+    <ol id="feed" aria-live="polite"></ol>
+  </section>
+
+  <aside class="side">
+    <div class="box cc" id="cc"></div>
+    <div class="box">
+      <h2 class="h">Your moves</h2><p class="demo" style="margin:6px 0 10px">One move per turn. Pick a country on the map first.</p>
+      <div class="acts" id="acts"></div>
+    </div>
+    <div class="box">
+      <h2 class="h">Propose a resolution</h2><p class="demo" style="margin:6px 0 10px">Every actor votes based on its interests and its relations with you.</p>
+      <div class="res" id="resl"></div>
+    </div>
+    <div class="box" style="background:var(--night);color:#fff;border-color:var(--night)">
+      <h2 class="h">EB crisis desk</h2><p style="margin:6px 0 10px;font-size:13px;color:#bbb">For the crisis director: push an update into the committee right now.</p>
+      <div style="display:grid;gap:6px"><select id="inj" style="background:#000;color:#fff;border-color:#fff"></select><button class="btn red" id="injB">Inject update</button></div>
+    </div>
+    <p class="demo">Demo simulation with a fictional scenario. It runs only in this browser and blames no real country.</p>
+  </aside>
+</main>
+<div class="end" id="end" role="dialog" aria-modal="true" aria-labelledby="endH"><div class="box"><span class="k" id="endK"></span><h2 class="h" id="endH" style="font-size:32px;margin:8px 0 10px"></h2><p id="endP"></p><button class="btn blue" id="again">Play again</button></div></div>
+
+<script src="countries.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a=0,b=100)=>Math.max(a,Math.min(b,v));
+const rnd=a=>a[Math.floor(Math.random()*a.length)];
+
+/* ---------- actors ---------- */
+const A=[
+ ['IND','India','India',28.6,77.2],['PAK','Pakistan','Pakistan',33.7,73.1],['SAU','Saudi Arabia','Saudi Arabia',24.7,46.7],['ARE','United Arab Emirates','United Arab Emirates',24.45,54.4],
+ ['IRN','Iran','Iran',35.7,51.4],['EGY','Egypt','Egypt',30.0,31.2],['KEN','Kenya','Kenya',-1.3,36.8],['USA','United States','United States of America',38.9,-77.0],
+ ['CHN','China','China',39.9,116.4],['RUS','Russia','Russia',55.75,37.6],['FRA','France','France',48.85,2.35],['GBR','United Kingdom','United Kingdom',51.5,-.13]];
+// interests: how keen each actor is on [zone, corridor, inquiry]
+const LEAN={IND:[.8,.9,.6],PAK:[.4,.8,.7],SAU:[.7,.6,.4],ARE:[.8,.7,.5],IRN:[.2,.8,.5],EGY:[.6,.7,.5],KEN:[.6,.95,.6],USA:[.9,.5,.7],CHN:[.5,.6,.6],RUS:[.3,.5,.5],FRA:[.7,.8,.7],GBR:[.8,.6,.7]};
+const HOT={lat:18,lon:63};
+const P=(lat,lon)=>[(lon+180)/360*1000,(90-lat)/180*500];
+
+/* ---------- state ---------- */
+let W;
+function fresh(){const c={};A.forEach(a=>c[a[0]]={stab:55+Math.round(Math.random()*20),eco:55+Math.round(Math.random()*20),net:a[0]==='IND'||a[0]==='PAK'||a[0]==='ARE'||a[0]==='SAU'||a[0]==='KEN'||a[0]==='EGY'||a[0]==='IRN'?42:88,rel:{}});
+ A.forEach(a=>A.forEach(b=>{if(a!==b)c[a[0]].rel[b[0]]=Math.round(Math.random()*40-10)}));
+ return {c,you:'IND',sel:'SAU',tension:35,repair:5,trade:62,hum:58,turn:1,used:false,links:[],feed:[],news:[],over:false,storm:0,naval:0}}
+W=fresh();
+
+/* ---------- map ---------- */
+const byName=Object.fromEntries(A.map(a=>[a[2],a[0]]));
+$('#map').innerHTML=(window.COUNTRIES||[]).map(c=>{const id=byName[c.n];return `<path d="${c.d}"${id?` class="act" data-id="${id}" tabindex="0" role="button" aria-label="${esc(A.find(a=>a[0]===id)[1])}"`:''}><title>${esc(c.n)}</title></path>`}).join('');
+$('#map').addEventListener('click',e=>{const p=e.target.closest('path.act');if(p){W.sel=p.dataset.id;render()}});
+$('#map').addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset.id){e.preventDefault();W.sel=e.target.dataset.id;render()}});
+const stabColor=s=>{const t=s/100;const r=Math.round(229*(1-t)+40*t),g=Math.round(70*(1-t)+170*t),b=Math.round(60*(1-t)+110*t);return `rgb(${r},${g},${b})`};
+function paintMap(){document.querySelectorAll('#map path.act').forEach(p=>{const id=p.dataset.id;p.style.fill=stabColor(W.c[id].stab);p.classList.toggle('sel',id===W.sel)})}
+
+/* ---------- news + feed ---------- */
+function stamp(){return `Day ${Math.ceil(W.turn/4)}, ${['06:00','12:00','18:00','00:00'][(W.turn-1)%4]}`}
+function post(head,body,cls=''){W.feed.unshift({t:stamp(),head,body,cls});W.feed=W.feed.slice(0,30);W.news.unshift(head);W.news=W.news.slice(0,8);renderFeed()}
+function renderFeed(){$('#feed').innerHTML=W.feed.map(f=>`<li class="${f.cls}"><span class="t">${f.t}</span><div><b>${esc(f.head)}</b>${esc(f.body)}</div></li>`).join('');
+ $('#tick').innerHTML=W.news.map(n=>`<span>${esc(n)}</span>`).join('')}
+
+/* ---------- moves ---------- */
+const N=id=>A.find(a=>a[0]===id)[1];
+const MOVES=[
+ {id:'ally',t:'Form an alliance',d:'Joint task force with the selected country',need:1,run:(y,s)=>{rel(y,s,25);W.c[y].stab+=3;W.c[s].stab+=3;W.tension-=3;W.repair+=4;link('ally',y,s);return [`${N(y)} and ${N(s)} form a joint cable security task force`,`Both stabilise; other states watch closely.`]}},
+ {id:'sanc',t:'Impose sanctions',d:'Hits their economy, raises tension',need:1,run:(y,s)=>{rel(y,s,-35);W.c[s].eco-=12;W.c[s].stab-=6;W.c[y].eco-=4;W.tension+=9;W.trade-=6;link('sanc',y,s);W.retal={by:s,on:y};return [`${N(y)} imposes sanctions on ${N(s)}`,`Markets fall. ${N(s)} warns it will respond.`]}},
+ {id:'aid',t:'Send emergency aid',d:'Satellite internet kits and medical supplies',need:1,run:(y,s)=>{rel(y,s,15);W.c[s].stab+=8;W.c[s].net+=6;W.c[y].eco-=3;W.hum+=7;link('aid',y,s);return [`${N(y)} airlifts satellite kits and medical supplies to ${N(s)}`,`Hospitals in ${N(s)} reconnect faster.`]}},
+ {id:'back',t:'Open a back channel',d:'Quiet talks, lowers tension',need:1,run:(y,s)=>{rel(y,s,12);W.tension-=7;return [`Unconfirmed reports of quiet talks between ${N(y)} and ${N(s)}`,`Officials from both sides decline to comment.`]}},
+ {id:'navy',t:'Deploy naval escort',d:'Protects repair ships, alarms neighbours',need:0,run:(y)=>{W.naval+=1;W.repair+=7;W.tension+=8;A.forEach(a=>{if(a[0]!==y)W.c[a[0]].rel[y]-=4});return [`${N(y)} deploys a naval escort to the cable site`,`Repair ships feel safer; neighbours call it provocative.`]}},
+ {id:'fund',t:'Fund the repair fleet',d:'Costs your economy, speeds repairs',need:0,run:(y)=>{W.c[y].eco-=6;W.repair+=12;return [`${N(y)} funds two extra cable repair ships`,`The repair estimate drops by several days.`]}}];
+function rel(a,b,v){W.c[a].rel[b]=clamp(W.c[a].rel[b]+v,-100,100);W.c[b].rel[a]=clamp(W.c[b].rel[a]+v,-100,100)}
+function link(type,a,b){W.links=W.links.filter(l=>!(l.a===a&&l.b===b&&l.type===type)&&!(type==='ally'&&l.type==='sanc'&&((l.a===a&&l.b===b)||(l.a===b&&l.b===a))));W.links.push({type,a,b,ttl:type==='aid'?3:99})}
+function doMove(m){if(W.used||W.over)return;const y=W.you,s=W.sel;if(m.need&&(!s||s===y))return;
+ const [h,b]=m.run(y,s);W.used=true;post(h,b,'you');norm();render()}
+
+/* ---------- resolutions ---------- */
+const RES=[
+ {t:'International cable protection zone',d:'Naval patrols under a UN flag guard the cable route.',i:0,fx:()=>{W.tension-=8;W.repair+=10}},
+ {t:'Humanitarian digital corridor',d:'Priority bandwidth for hospitals, banks and aid groups.',i:1,fx:()=>{W.hum+=14;A.forEach(a=>W.c[a[0]].stab+=3)}},
+ {t:'Independent inquiry into the cuts',d:'Neutral investigators report back in 30 days.',i:2,fx:()=>{W.tension-=12}}];
+function propose(r){if(W.used||W.over)return;let yes=0,no=0,ab=0;const who=[];
+ A.forEach(a=>{const id=a[0];if(id===W.you){yes++;return}const sc=LEAN[id][r.i]*100+(W.c[id].rel[W.you]||0)*.6-W.tension*.2+(Math.random()*30-15);
+  if(sc>55){yes++}else if(sc<30){no++;who.push(N(id))}else ab++});
+ const pass=yes>no;W.used=true;
+ if(pass){r.fx();post(`Resolution adopted: ${r.t}`,`${yes} in favour, ${no} against, ${ab} abstaining.`,'you')}
+ else{W.tension+=4;post(`Resolution fails: ${r.t}`,`${yes} in favour, ${no} against (${who.slice(0,3).join(', ')}${who.length>3?'\u2026':''}), ${ab} abstaining.`,'you')}
+ norm();render()}
+
+/* ---------- crisis updates ---------- */
+const EVENTS={
+ calm:[['Repair ship reaches the first break','Engineers begin splicing the first cable.',()=>W.repair+=8],['Banks restore partial service','ATMs work again in most major cities.',()=>{W.trade+=4}],['Investigators find drag marks on the seabed','The cause is still unknown; anchors and sabotage both remain possible.',()=>{}],['Shipping insurers lower their risk rating','Cargo ships return to the route.',()=>{W.trade+=5;W.tension-=2}]],
+ mid:[['Rumours spread on social media','Unverified claims blame different governments; officials urge calm.',()=>{W.tension+=5}],['Monsoon storm halts repair work','Repair ships return to port for 24 hours.',()=>{W.storm=2}],['Stock markets slide across the Gulf','Tech and logistics stocks fall sharply.',()=>{W.trade-=6}],['Hospitals switch to paper records','Doctors report delays in test results.',()=>{W.hum-=6}]],
+ hot:[['Warships shadow each other near the cable site','Two navies report an unsafe close approach.',()=>{W.tension+=8}],['Cyber attack hits a regional payment network','Card payments fail for six hours.',()=>{W.trade-=8;W.hum-=4}],['A second cable is damaged','The repair estimate doubles.',()=>{W.repair-=10}],['Protests over internet outages','Crowds gather outside telecom offices in several cities.',()=>{A.forEach(a=>{if(W.c[a[0]].net<60)W.c[a[0]].stab-=5})}]]};
+const INJECT=[...EVENTS.calm,...EVENTS.mid,...EVENTS.hot];
+$('#inj').innerHTML=INJECT.map((e,i)=>`<option value="${i}">${esc(e[0])}</option>`).join('');
+$('#injB').onclick=()=>{const e=INJECT[+$('#inj').value];e[2]();post(`Crisis update: ${e[0]}`,e[1],'cr');norm();render()};
+function advance(){if(W.over)return;
+ // world responds
+ if(W.retal){const {by,on}=W.retal;W.retal=null;W.c[on].eco-=8;W.tension+=5;rel(by,on,-10);link('sanc',by,on);post(`${N(by)} retaliates with counter-sanctions on ${N(on)}`,'Trade between them freezes.','cr')}
+ const pool=W.tension>65?EVENTS.hot:W.tension>40?EVENTS.mid:EVENTS.calm;const e=rnd(pool);e[2]();post(`Crisis update: ${e[0]}`,e[1],'cr');
+ if(Math.random()<.45){const a=rnd(A)[0],b=rnd(A.filter(x=>x[0]!==a&&x[0]!==W.you))[0];if(a!==W.you){if((W.c[a].rel[b]||0)>15){rel(a,b,10);link('ally',a,b);post(`${N(a)} and ${N(b)} announce joint repair support`,'Another partnership forms around the cable route.')}else{W.c[b].stab+=5;link('aid',a,b);post(`${N(a)} sends technicians to ${N(b)}`,'A small team arrives to help restore networks.')}}}
+ if(W.storm>0)W.storm--;else W.repair+=3;
+ A.forEach(a=>{const c=W.c[a[0]];c.net=clamp(c.net+(W.repair>50?3:1));c.eco+=c.net<60?-1:1;c.stab+=W.tension>70?-2:0});
+ W.links.forEach(l=>l.ttl--);W.links=W.links.filter(l=>l.ttl>0);
+ W.turn++;W.used=false;secs=TURN;norm();render();check()}
+function norm(){W.tension=clamp(W.tension);W.repair=clamp(W.repair);W.trade=clamp(W.trade);W.hum=clamp(W.hum);A.forEach(a=>{const c=W.c[a[0]];c.stab=clamp(c.stab);c.eco=clamp(c.eco);c.net=clamp(c.net)})}
+function check(){let k,h,p;
+ if(W.repair>=100){k='Crisis resolved';h='The cables are back online';p=`Repairs finished on turn ${W.turn}. Global tension ended at ${Math.round(W.tension)} and humanitarian access at ${Math.round(W.hum)}.`}
+ else if(W.tension>=100){k='Crisis escalated';h='Emergency session of the Security Council';p='Tension hit its limit before the cables were repaired. Try lowering tension with back channels, aid and resolutions.'}
+ if(k){W.over=true;$('#endK').textContent=k;$('#endH').textContent=h;$('#endP').textContent=p;$('#end').classList.add('on');$('#again').focus()}}
+$('#again').onclick=()=>{const y=W.you;W=fresh();W.you=y;$('#end').classList.remove('on');start();render()};
+
+/* ---------- side panel ---------- */
+$('#you').innerHTML=A.map(a=>`<option value="${a[0]}">${esc(a[1])}</option>`).join('');
+$('#you').onchange=e=>{W.you=e.target.value;if(W.sel===W.you)W.sel=null;render()};
+function bar(lbl,v,col){return `<div class="stat"><span class="k" style="font-size:10px">${lbl}</span><span class="bar2"><i style="width:${v}%;background:${col}"></i></span><span>${Math.round(v)}</span></div>`}
+function render(){paintMap();
+ $('#mT').textContent=Math.round(W.tension);$('#bT').style.width=W.tension+'%';$('#mR').textContent=Math.round(W.repair)+'%';$('#bR').style.width=W.repair+'%';
+ $('#mW').textContent=Math.round(W.trade);$('#bW').style.width=W.trade+'%';$('#mH').textContent=Math.round(W.hum);$('#bH').style.width=W.hum+'%';
+ $('#day').textContent=Math.ceil(W.turn/4);$('#turn').textContent=W.turn;
+ const s=W.sel;if(s){const c=W.c[s],r=s===W.you?null:c.rel[W.you];
+  const allies=W.links.filter(l=>l.type==='ally'&&(l.a===s||l.b===s)).map(l=>N(l.a===s?l.b:l.a));
+  $('#cc').innerHTML=`<span class="k" style="color:var(--red)">${s===W.you?'Your delegation':'Selected country'}</span><h2>${esc(N(s))}</h2>${bar('Stability',c.stab,stabColor(c.stab))}${bar('Economy',c.eco,'#2d5fff')}${bar('Internet',c.net,'#8a5cff')}${r!==null?bar('Relation to you',(r+100)/2,r>20?'#1f8a4c':r<-20?'#cb1d25':'#999'):''}<p class="demo" style="margin:8px 0 0">${allies.length?'Partners: '+esc(allies.join(', ')):'No partnerships yet.'}</p>`}
+ else $('#cc').innerHTML='<span class="k">Selected country</span><h2>None</h2><p class="demo">Click a highlighted country on the map.</p>';
+ $('#acts').innerHTML=MOVES.map((m,i)=>`<button class="btn${m.id==='sanc'?' red':''}" data-m="${i}" ${W.used||W.over||(m.need&&(!s||s===W.you))?'disabled':''}>${m.t}${m.need&&s&&s!==W.you?' \u2192 '+esc(N(s)):''}<small>${m.d}</small></button>`).join('')+(W.used?'<p class="demo" style="margin:4px 0 0">Move used. The next crisis update comes soon, or press Advance now.</p>':'');
+ $('#resl').innerHTML=RES.map((r,i)=>`<button class="btn" data-r="${i}" ${W.used||W.over?'disabled':''}>${r.t}<small>${r.d}</small></button>`).join('');
+ $('#you').value=W.you}
+$('#acts').addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(b)doMove(MOVES[+b.dataset.m])});
+$('#resl').addEventListener('click',e=>{const b=e.target.closest('[data-r]');if(b)propose(RES[+b.dataset.r])});
+
+/* ---------- turn clock ---------- */
+const TURN=25;let secs=TURN,paused=false;
+setInterval(()=>{if(paused||W.over)return;secs--;if(secs<=0)advance();$('#turnClock').textContent=`0:${String(Math.max(0,secs)).padStart(2,'0')}`},1000);
+$('#pause').onclick=()=>{paused=!paused;$('#pause').textContent=paused?'Resume':'Pause'};
+$('#adv').onclick=advance;
+
+/* ---------- particle layer ---------- */
+const fx=$('#fx'),g=fx.getContext('2d');let fw=0,fh=0,dpr=1,parts=[],visible=true;
+function size(){dpr=Math.min(2,devicePixelRatio||1);fw=fx.clientWidth*dpr;fh=fx.clientHeight*dpr;fx.width=fw;fx.height=fh}
+new ResizeObserver(size).observe(fx);size();
+const S=(lat,lon)=>{const [x,y]=P(lat,lon);return [x/1000*fw,(y-40)/365*fh]};
+const pos=id=>{const a=A.find(x=>x[0]===id);return S(a[3],a[4])};
+function curve(a,b,t){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2-Math.hypot(b[0]-a[0],b[1]-a[1])*.25;const u=1-t;return [u*u*a[0]+2*u*t*mx+t*t*b[0],u*u*a[1]+2*u*t*my+t*t*b[1]]}
+const COL={ally:[79,125,255],sanc:[229,51,59],aid:[255,200,61]};
+let last=performance.now();
+function frame(now){const dt=Math.min(50,now-last);last=now;
+ if(visible){g.clearRect(0,0,fw,fh);
+  // links + flowing particles
+  for(const l of W.links){const a=pos(l.a),b=pos(l.b),c=COL[l.type];
+   g.strokeStyle=`rgba(${c},.45)`;g.lineWidth=1.2*dpr;if(l.type==='sanc')g.setLineDash([5*dpr,5*dpr]);g.beginPath();for(let t=0;t<=1.001;t+=.05){const p=curve(a,b,t);t?g.lineTo(p[0],p[1]):g.moveTo(p[0],p[1])}g.stroke();g.setLineDash([]);
+   if(!reduce&&Math.random()<.35)parts.push({k:'flow',a,b,t:0,sp:.006+Math.random()*.006,c})}
+  // hotspot sparks
+  const h=S(HOT.lat,HOT.lon),heat=.4+W.tension/100;
+  if(!reduce)for(let i=0;i<2+Math.round(heat*3);i++)parts.push({k:'spark',x:h[0],y:h[1],vx:(Math.random()-.5)*.9*dpr,vy:(Math.random()-.5)*.9*dpr-.15*dpr,l:1,c:Math.random()<.5?[255,106,61]:[255,200,61]});
+  const ring=(now%1800)/1800;g.strokeStyle=`rgba(255,106,61,${1-ring})`;g.lineWidth=2*dpr;g.beginPath();g.arc(h[0],h[1],(4+26*ring*heat)*dpr,0,7);g.stroke();
+  g.fillStyle='#ff6a3d';g.beginPath();g.arc(h[0],h[1],3.5*dpr,0,7);g.fill();
+  g.globalCompositeOperation='lighter';
+  for(let i=parts.length-1;i>=0;i--){const p=parts[i];
+   if(p.k==='flow'){p.t+=p.sp*dt/16;if(p.t>=1){parts.splice(i,1);continue}const q=curve(p.a,p.b,p.t);g.fillStyle=`rgba(${p.c},${(1-Math.abs(p.t-.5)).toFixed(2)})`;g.beginPath();g.arc(q[0],q[1],1.6*dpr,0,7);g.fill()}
+   else{p.x+=p.vx;p.y+=p.vy;p.l-=.02;if(p.l<=0){parts.splice(i,1);continue}g.fillStyle=`rgba(${p.c},${p.l.toFixed(2)})`;g.fillRect(p.x,p.y,1.6*dpr,1.6*dpr)}}
+  g.globalCompositeOperation='source-over';
+  // capitals of actors
+  A.forEach(a=>{const p=pos(a[0]);g.fillStyle=a[0]===W.you?'#4f7dff':'#fff';g.beginPath();g.arc(p[0],p[1],(a[0]===W.you?3.5:2)*dpr,0,7);g.fill()});
+  if(parts.length>900)parts.splice(0,parts.length-900)}
+ requestAnimationFrame(frame)}
+new IntersectionObserver(e=>{visible=e[0].isIntersecting}).observe(fx);
+requestAnimationFrame(frame);
+
+function start(){post('Three undersea cables cut in the Arabian Sea','Internet traffic across South Asia, the Gulf and East Africa drops sharply. No group has claimed responsibility.','cr');secs=TURN}
+start();render();
+}
+</script>
+</body>
+</html>
