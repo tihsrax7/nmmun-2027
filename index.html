@@ -554,9 +554,9 @@ const cvec=i=>toV(CTRY[i][5],CTRY[i][6]);let pinV=cvec(0);
 function fill(i){const c=CTRY[i];$('#cBody').classList.add('out');$('#cCode').classList.add('out');
   setTimeout(()=>{$('#cCode').textContent=c[0];$('#cStep').textContent=`${String(i+1).padStart(2,'0')} / ${CTRY.length}`;$('#cName').textContent=c[1];$('#cCap').textContent=c[2];$('#cReg').textContent=c[3];$('#cUn').textContent=c[4];
     $('#cCom').innerHTML=c[7].map(k=>`<span>${k}</span>`).join('');$('#cSt').textContent=STANCE;$('#cDel').textContent='Open';
-    $('#cBody').classList.remove('out');$('#cCode').classList.remove('out')},reduce?0:200)}
+    $('#cBody').classList.remove('out');$('#cCode').classList.remove('out')},reduce?0:120)}
 function goTo(n){from=pinV;idx=(n+CTRY.length)%CTRY.length;to=cvec(idx);phase='fly';phT=0;
-  const ang=Math.acos(Math.max(-1,Math.min(1,from[0]*to[0]+from[1]*to[1]+from[2]*to[2])));flyDur=220+ang*170;
+  const ang=Math.acos(Math.max(-1,Math.min(1,from[0]*to[0]+from[1]*to[1]+from[2]*to[2])));flyDur=120+ang*100;
   if(reduce){pinV=to;phase='land';fill(idx)}}
 $('#gNext').onclick=()=>goTo(idx+1);$('#gPrev').onclick=()=>goTo(idx-1);
 const pb=$('#gPlay');const setPlay=v=>{playing=v;pb.textContent=v?'Pause':'Play'};pb.onclick=()=>setPlay(!playing);setPlay(playing);
@@ -574,8 +574,8 @@ function gFrame(now){const dt=Math.min(50,now-gl);gl=now;
     if(phase==='fly'){const t=Math.min(1,phT/flyDur),e=ease(t);pinV=slerp(from,to,e);pinH=Math.sin(Math.PI*e)*.16;
       for(let k=0;k<4;k++)trail.push({v:pinV.map(c=>c*(1+pinH)),j:[(Math.random()-.5),(Math.random()-.5),(Math.random()-.5)],l:1});
       if(t>=1){phase='land';phT=0;pinH=0;fill(idx)}}
-    else if(playing&&phT>1500)goTo(idx+1);
-    if(!drag&&now-manual>2500){const [la,lo]=toLL(pinV);const d=((-lo-rotLon+540)%360)-180;rotLon+=d*.14;rotLat+=(Math.max(-35,Math.min(45,la*.75))-rotLat)*.14}
+    else if(playing&&phT>700)goTo(idx+1);
+    if(!drag&&now-manual>2500){const [la,lo]=toLL(pinV);const d=((-lo-rotLon+540)%360)-180;rotLon+=d*.22;rotLat+=(Math.max(-35,Math.min(45,la*.75))-rotLat)*.22}
     draw(now)}
   requestAnimationFrame(gFrame)}
 function draw(now){
@@ -613,7 +613,7 @@ function draw(now){
     g.shadowColor='#ffb300';
     if(phase==='fly'){g.shadowBlur=22*dpr;g.fillStyle='#fff3c4';g.beginPath();g.arc(x,y,3.2*dpr,0,7);g.fill();g.shadowBlur=0}
     else{
-      const t=phT/1000;const b=Math.abs(Math.sin(t*14))*Math.exp(-t*6.5)*22*dpr;
+      const t=phT/1000;const b=Math.abs(Math.sin(t*20))*Math.exp(-t*10)*20*dpr;
       const rt=(phT%1400)/1400;g.strokeStyle=`rgba(255,200,61,${(1-rt).toFixed(2)})`;g.lineWidth=1.2*dpr;g.beginPath();g.ellipse(x,y,(3+20*rt)*dpr,(1.5+8*rt)*dpr,0,0,7);g.stroke();
       const top=y-b-30*dpr;
       const grd=g.createLinearGradient(x,y-b,x,top);grd.addColorStop(0,'#c98a00');grd.addColorStop(1,'#ffe27a');
