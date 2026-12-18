@@ -7,16 +7,16 @@
 <meta name="claude:search" content="Executive board console for NMMUN 2027 that runs all nine committees: roll call and quorum, a general speakers' list with a speaking timer, motions in order of precedence, voting with majority and veto rules, chits between delegates, and draft resolutions with clauses and amendments, plus a session log. Bold uppercase Swiss style matching the NMMUN site. A Model UN chair dashboard demo with sample delegations.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300..900&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Libre+Caslon+Display&family=Public+Sans:wght@300..900&display=swap" rel="stylesheet">
 <style>
-:root{--ink:#050505;--charcoal:#2a2a2a;--night:#161616;--fog:#dcdcdc;--smoke:#f4f4f4;--red:#cb1d25;--red2:#e5333b;--blue:#2d5fff;--navy:#073b87;--green:#1f8a4c;--gold:#e0a400;color-scheme:light;--f:"Public Sans",system-ui,sans-serif}
+:root{--ink:#050505;--charcoal:#2a2a2a;--night:#161616;--fog:#dcdcdc;--smoke:#f4f4f4;--red:#cb1d25;--red2:#e5333b;--blue:#2d5fff;--navy:#073b87;--green:#1f8a4c;--gold:#e0a400;color-scheme:light;--f:"Public Sans",system-ui,sans-serif;--serif:"Libre Caslon Display",Georgia,serif}
 *{box-sizing:border-box;min-width:0}
 body{margin:0;background:var(--smoke);color:var(--ink);font:15px/1.5 var(--f)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
 :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
 .k{font:700 11px/1.3 var(--f);letter-spacing:.12em;text-transform:uppercase}
-.h{font:900 clamp(26px,3.2vw,40px)/.95 var(--f);text-transform:uppercase;letter-spacing:-.025em;margin:0}
+.h{font:400 clamp(28px,3.4vw,42px)/1 var(--serif);margin:0}
 .btn{min-height:40px;padding:0 16px;border:2px solid var(--ink);background:#fff;font:800 11px var(--f);letter-spacing:.1em;text-transform:uppercase;border-radius:2px}
 .btn:hover{background:var(--ink);color:#fff}
 .btn.red{background:var(--red);border-color:var(--red);color:#fff}
@@ -36,7 +36,7 @@ header{background:var(--night);color:#fff}
 .bar{display:flex;align-items:center;gap:16px;padding:12px clamp(12px,3vw,32px);flex-wrap:wrap}
 .bar a.home{color:#fff;display:flex;align-items:center;gap:10px;background:#000;border-radius:999px;padding:8px 16px;text-decoration:none}
 .bar a.home b{font:900 16px var(--f)}
-.bar .title{font:900 20px var(--f);text-transform:uppercase;letter-spacing:-.01em}
+.bar .title{font:400 24px var(--serif)}
 .bar .sp{margin-left:auto;display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .live{display:flex;align-items:center;gap:8px}
 .live i{width:9px;height:9px;border-radius:50%;background:var(--red2);animation:pulse 1.6s infinite}
@@ -110,7 +110,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:0;min-heig
     <!-- SPEAKERS -->
     <style>
     .stage{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:20px;align-items:center;border:2px solid var(--ink);background:#fff;padding:20px;margin-bottom:16px;position:relative;overflow:hidden}
-    .stage .who{font:900 clamp(28px,4vw,46px)/1 var(--f);text-transform:uppercase;letter-spacing:-.02em}
+    .stage .who{font:400 clamp(32px,4.4vw,52px)/1 var(--serif)}
     .timer{font:900 clamp(44px,6vw,72px)/1 var(--f);font-variant-numeric:tabular-nums;text-align:right}
     .timer.low{color:var(--red)}
     .pbar{position:absolute;left:0;bottom:0;height:6px;background:var(--red);transition:width .25s linear}
@@ -171,7 +171,7 @@ main{display:grid;grid-template-columns:300px minmax(0,1fr) 300px;gap:0;min-heig
 .vgrid .seg{flex-wrap:nowrap}.seg button{white-space:nowrap}
     .vgrid div{display:grid;grid-template-columns:1fr auto;gap:6px;align-items:center;background:#fff;border:1.5px solid var(--ink);padding:5px 6px}
     .vgrid .nm{font:700 13px var(--f)}
-    .verdict{font:900 28px var(--f);text-transform:uppercase;padding:12px 14px;border:2px solid var(--ink);margin-top:12px}
+    .verdict{font:400 32px var(--serif);padding:12px 14px;border:2px solid var(--ink);margin-top:12px}
     .verdict.pass{background:var(--green);color:#fff;border-color:var(--green)}.verdict.fail{background:var(--red);color:#fff;border-color:var(--red)}
     </style>
     <div class="panel" id="p-vote" role="tabpanel">
@@ -354,7 +354,7 @@ $('#cList').addEventListener('click',e=>{const t=e.target.dataset,r=R();const i=
 /* ---------- resolutions ---------- */
 const STAGES=['Draft','Approved by EB','Introduced','Adopted','Failed'];
 function renderRes(){const r=R();const need=Math.max(2,Math.ceil(present().length*.2));$('#rReq').textContent=`Needs at least ${need} sponsors and signatories together.`;
-  $('#rList').innerHTML=r.res.map((d,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div><span class="tag ${d.st==='Adopted'?'pass':d.st==='Failed'?'fail':'pend'}">${d.st}</span><h3 style="font:900 20px var(--f);text-transform:uppercase;margin:6px 0 2px">DR ${i+1}: ${esc(d.title)}</h3><span class="demo">Sponsors: ${esc(d.spon.join(', '))}</span></div>
+  $('#rList').innerHTML=r.res.map((d,i)=>`<div class="card"><div class="row" style="justify-content:space-between"><div><span class="tag ${d.st==='Adopted'?'pass':d.st==='Failed'?'fail':'pend'}">${d.st}</span><h3 style="font:400 24px var(--serif);margin:6px 0 2px">DR ${i+1}: ${esc(d.title)}</h3><span class="demo">Sponsors: ${esc(d.spon.join(', '))}</span></div>
     <div class="row">${d.st==='Draft'?`<button class="btn sm blue" data-ap="${i}">Approve</button>`:''}${d.st==='Approved by EB'?`<button class="btn sm" data-in="${i}">Introduce</button>`:''}${d.st==='Introduced'?`<button class="btn sm red" data-vo="${i}">Move to vote</button>`:''}</div></div>
     <ol style="margin:12px 0 8px;padding-left:20px">${d.cl.map((c,j)=>`<li style="margin-bottom:6px"><em style="font-weight:700;font-style:normal;text-decoration:underline">${esc(c.v)}</em> ${esc(c.t)}${c.am?`<div class="demo" style="color:var(--blue)">Amendment ${esc(c.am)}</div>`:''} ${d.st!=='Adopted'&&d.st!=='Failed'?`<button class="btn sm" data-am="${i}:${j}" style="min-height:24px;margin-left:4px">Amend</button>`:''}</li>`).join('')}</ol>
     ${d.st!=='Adopted'&&d.st!=='Failed'?`<div class="grid3"><select data-cv="${i}"><option>Urges</option><option>Calls upon</option><option>Requests</option><option>Encourages</option><option>Decides</option><option>Recommends</option></select><input data-ct="${i}" placeholder="clause text"><button class="btn sm" data-ca="${i}">Add operative clause</button></div>`:''}</div>`).join('')||'<p class="demo">No drafts submitted yet.</p>'}
